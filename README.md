@@ -9,6 +9,7 @@ A simple, self-contained web app for organizing casual badminton sessions — ad
 - Add/edit/remove players with skill levels
 - Auto-generate balanced doubles matchups across multiple games and courts
 - Court-style match cards with a net divider — winning side is highlighted
+- **Quick/impromptu matches** — jot down the score of an ad-hoc singles or doubles game outside the generated schedule, with new players added on the fly
 - Score tracking and a rankings table
 - Mobile-friendly (works great as an "Add to Home Screen" app on iPhone)
 
@@ -29,6 +30,14 @@ A simple, self-contained web app for organizing casual badminton sessions — ad
 **4. Check the Rankings tab** to see who's leading based on wins and points.
 
 <img src="screenshots/rankings.png" width="360" alt="Rankings table">
+
+**5. Playing a random game outside the schedule?** Tap **⚡ Quick Match** on the Matches tab. Pick players straight from the dropdown, or choose "+ New player…" to add someone on the spot — no need to add them to the roster first. Works for singles or doubles, and the score is optional (add it now or later).
+
+<img src="screenshots/quick-match-modal.png" width="360" alt="Quick match modal with player dropdowns and score fields">
+
+Impromptu matches get their own section above the generated schedule, count toward Rankings just like any other match, and stick around even if you regenerate the schedule.
+
+<img src="screenshots/quick-match-list.png" width="360" alt="Impromptu matches section in the match list">
 
 ## Usage (local)
 
