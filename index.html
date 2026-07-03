@@ -211,6 +211,9 @@ input:focus, select:focus {
 .qm-type-btn { background: var(--card); font-family: inherit; }
 .qm-type-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
 .modal-hint { font-size: 0.78rem; color: var(--text-muted); margin: 0.3rem 0 0.7rem; }
+.qm-slot { display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
+.qm-slot select { min-height: 44px; }
+.qm-slot input[type="text"] { min-height: 44px; }
 
 .level-picker { display: flex; align-items: center; gap: 0.75rem; }
 .lv-btn {
@@ -767,16 +770,39 @@ tbody tr:last-child td { border-bottom: none; }
       </div>
       <div class="em-section">
         <div class="em-label">Side A</div>
-        <div class="form-row"><label>Player 1</label><input type="text" id="qm-p1a" list="qm-datalist" placeholder="Name" autocomplete="off" /></div>
-        <div class="form-row" id="qm-p1b-row"><label>Player 2</label><input type="text" id="qm-p1b" list="qm-datalist" placeholder="Name" autocomplete="off" /></div>
+        <div class="form-row">
+          <label>Player 1</label>
+          <div class="qm-slot">
+            <select id="qm-p1a-select" onchange="App.qmSlotChange('qm-p1a')"></select>
+            <input type="text" id="qm-p1a-new" placeholder="New player name" autocomplete="off" class="hidden" />
+          </div>
+        </div>
+        <div class="form-row" id="qm-p1b-row">
+          <label>Player 2</label>
+          <div class="qm-slot">
+            <select id="qm-p1b-select" onchange="App.qmSlotChange('qm-p1b')"></select>
+            <input type="text" id="qm-p1b-new" placeholder="New player name" autocomplete="off" class="hidden" />
+          </div>
+        </div>
       </div>
       <div class="em-divider">vs</div>
       <div class="em-section">
         <div class="em-label">Side B</div>
-        <div class="form-row"><label>Player 1</label><input type="text" id="qm-p2a" list="qm-datalist" placeholder="Name" autocomplete="off" /></div>
-        <div class="form-row" id="qm-p2b-row"><label>Player 2</label><input type="text" id="qm-p2b" list="qm-datalist" placeholder="Name" autocomplete="off" /></div>
+        <div class="form-row">
+          <label>Player 1</label>
+          <div class="qm-slot">
+            <select id="qm-p2a-select" onchange="App.qmSlotChange('qm-p2a')"></select>
+            <input type="text" id="qm-p2a-new" placeholder="New player name" autocomplete="off" class="hidden" />
+          </div>
+        </div>
+        <div class="form-row" id="qm-p2b-row">
+          <label>Player 2</label>
+          <div class="qm-slot">
+            <select id="qm-p2b-select" onchange="App.qmSlotChange('qm-p2b')"></select>
+            <input type="text" id="qm-p2b-new" placeholder="New player name" autocomplete="off" class="hidden" />
+          </div>
+        </div>
       </div>
-      <datalist id="qm-datalist"></datalist>
       <div class="score-row">
         <div class="score-col">
           <label>Side A score</label>
@@ -788,7 +814,7 @@ tbody tr:last-child td { border-bottom: none; }
           <input type="number" id="qm-score2" min="0" max="99" placeholder="0" inputmode="numeric" />
         </div>
       </div>
-      <p class="modal-hint">Type any name — new players are added automatically. Score is optional; leave blank to fill in later.</p>
+      <p class="modal-hint">Pick a registered player, or choose "+ New player" to add someone on the spot. Score is optional; leave blank to fill in later.</p>
       <div class="form-actions">
         <button class="btn btn-secondary" onclick="App.closeQuickMatch()">Cancel</button>
         <button class="btn btn-primary" onclick="App.saveQuickMatch()">Save</button>
@@ -1062,13 +1088,29 @@ const App = {
     save(); renderMatches(); renderRankings();
   },
 
+  qmSlotOptions() {
+    const opts = state.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (Lv ${Number(p.level).toFixed(1)})</option>`).join('');
+    return `<option value="">+ New player…</option>${opts}`;
+  },
+  qmSlotChange(prefix) {
+    const isNew = document.getElementById(`${prefix}-select`).value === '';
+    const newInput = document.getElementById(`${prefix}-new`);
+    newInput.classList.toggle('hidden', !isNew);
+    if (isNew) { newInput.value = ''; setTimeout(() => newInput.focus(), 50); }
+  },
   openQuickMatch() {
     this.setQuickType('doubles');
-    ['qm-p1a', 'qm-p1b', 'qm-p2a', 'qm-p2b', 'qm-score1', 'qm-score2'].forEach(id => document.getElementById(id).value = '');
-    document.getElementById('qm-datalist').innerHTML =
-      state.players.map(p => `<option value="${escapeHtml(p.name)}"></option>`).join('');
+    const opts = this.qmSlotOptions();
+    ['qm-p1a', 'qm-p1b', 'qm-p2a', 'qm-p2b'].forEach(prefix => {
+      document.getElementById(`${prefix}-select`).innerHTML = opts;
+      document.getElementById(`${prefix}-select`).value = '';
+      document.getElementById(`${prefix}-new`).value = '';
+      document.getElementById(`${prefix}-new`).classList.remove('hidden');
+    });
+    document.getElementById('qm-score1').value = '';
+    document.getElementById('qm-score2').value = '';
     document.getElementById('quick-match-modal').classList.remove('hidden');
-    setTimeout(() => document.getElementById('qm-p1a').focus(), 100);
+    setTimeout(() => document.getElementById('qm-p1a-new').focus(), 100);
   },
   closeQuickMatch() { document.getElementById('quick-match-modal').classList.add('hidden'); },
   setQuickType(type) {
@@ -1086,16 +1128,23 @@ const App = {
     state.players.push({ id, name: trimmed, sex: 'M', level: 4.0 });
     return id;
   },
+  qmResolveSlot(prefix) {
+    const selectVal = document.getElementById(`${prefix}-select`).value;
+    if (selectVal !== '') return parseInt(selectVal);
+    const name = document.getElementById(`${prefix}-new`).value;
+    return name.trim() ? this.resolvePlayer(name) : null;
+  },
   saveQuickMatch() {
     const fids1 = quickMatchType === 'singles' ? ['qm-p1a'] : ['qm-p1a', 'qm-p1b'];
     const fids2 = quickMatchType === 'singles' ? ['qm-p2a'] : ['qm-p2a', 'qm-p2b'];
-    const rawNames = [...fids1, ...fids2].map(fid => document.getElementById(fid).value);
-    if (rawNames.some(n => !n.trim())) { alert('Enter a name for every player.'); return; }
-    if (new Set(rawNames.map(n => n.trim().toLowerCase())).size < rawNames.length) {
-      alert('Each player slot must be a different name.'); return;
+    const ids1 = fids1.map(fid => this.qmResolveSlot(fid));
+    const ids2 = fids2.map(fid => this.qmResolveSlot(fid));
+    if ([...ids1, ...ids2].some(id => id === null)) { alert('Pick or type a name for every player.'); return; }
+    if (new Set([...ids1, ...ids2]).size < ids1.length + ids2.length) {
+      alert('Each player slot must be a different player.'); return;
     }
-    const pair1 = fids1.map(fid => this.resolvePlayer(document.getElementById(fid).value));
-    const pair2 = fids2.map(fid => this.resolvePlayer(document.getElementById(fid).value));
+    const pair1 = ids1;
+    const pair2 = ids2;
     const s1raw = document.getElementById('qm-score1').value;
     const s2raw = document.getElementById('qm-score2').value;
     const score1 = s1raw === '' ? null : parseInt(s1raw);
