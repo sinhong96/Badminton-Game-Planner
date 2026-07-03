@@ -106,7 +106,10 @@ main {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
+.header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 h2 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
 h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.9rem; }
@@ -204,6 +207,10 @@ input:focus, select:focus {
 }
 .male-opt { color: var(--male-color); }
 .female-opt { color: var(--female-color); }
+
+.qm-type-btn { background: var(--card); font-family: inherit; }
+.qm-type-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+.modal-hint { font-size: 0.78rem; color: var(--text-muted); margin: 0.3rem 0 0.7rem; }
 
 .level-picker { display: flex; align-items: center; gap: 0.75rem; }
 .lv-btn {
@@ -699,7 +706,10 @@ tbody tr:last-child td { border-bottom: none; }
     <section id="tab-matches" class="tab-content">
       <div class="section-header">
         <h2>Match Schedule</h2>
-        <button class="btn btn-secondary" onclick="App.confirmRegenerate()">↺ Redo</button>
+        <div class="header-actions">
+          <button class="btn btn-secondary" onclick="App.openQuickMatch()">⚡ Quick Match</button>
+          <button class="btn btn-secondary" onclick="App.confirmRegenerate()">↺ Redo</button>
+        </div>
       </div>
       <div id="matches-list"></div>
       <p id="no-matches" class="empty-msg">No matches yet — go to Setup and generate!</p>
@@ -739,6 +749,49 @@ tbody tr:last-child td { border-bottom: none; }
       <div class="form-actions">
         <button class="btn btn-secondary" onclick="App.closeEditMatch()">Cancel</button>
         <button class="btn btn-primary" onclick="App.saveEditMatch()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Match Modal -->
+  <div id="quick-match-modal" class="modal hidden">
+    <div class="modal-bg" onclick="App.closeQuickMatch()"></div>
+    <div class="modal-box">
+      <h3>⚡ Quick / Impromptu Match</h3>
+      <div class="form-row">
+        <label>Type</label>
+        <div class="radio-group">
+          <button type="button" class="radio-opt qm-type-btn" id="qm-type-doubles" onclick="App.setQuickType('doubles')">Doubles</button>
+          <button type="button" class="radio-opt qm-type-btn" id="qm-type-singles" onclick="App.setQuickType('singles')">Singles</button>
+        </div>
+      </div>
+      <div class="em-section">
+        <div class="em-label">Side A</div>
+        <div class="form-row"><label>Player 1</label><input type="text" id="qm-p1a" list="qm-datalist" placeholder="Name" autocomplete="off" /></div>
+        <div class="form-row" id="qm-p1b-row"><label>Player 2</label><input type="text" id="qm-p1b" list="qm-datalist" placeholder="Name" autocomplete="off" /></div>
+      </div>
+      <div class="em-divider">vs</div>
+      <div class="em-section">
+        <div class="em-label">Side B</div>
+        <div class="form-row"><label>Player 1</label><input type="text" id="qm-p2a" list="qm-datalist" placeholder="Name" autocomplete="off" /></div>
+        <div class="form-row" id="qm-p2b-row"><label>Player 2</label><input type="text" id="qm-p2b" list="qm-datalist" placeholder="Name" autocomplete="off" /></div>
+      </div>
+      <datalist id="qm-datalist"></datalist>
+      <div class="score-row">
+        <div class="score-col">
+          <label>Side A score</label>
+          <input type="number" id="qm-score1" min="0" max="99" placeholder="0" inputmode="numeric" />
+        </div>
+        <span class="score-vs">–</span>
+        <div class="score-col">
+          <label>Side B score</label>
+          <input type="number" id="qm-score2" min="0" max="99" placeholder="0" inputmode="numeric" />
+        </div>
+      </div>
+      <p class="modal-hint">Type any name — new players are added automatically. Score is optional; leave blank to fill in later.</p>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeQuickMatch()">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveQuickMatch()">Save</button>
       </div>
     </div>
   </div>
@@ -811,6 +864,7 @@ const state = {
   },
   matches: [],
   nextId: 1,
+  nextMatchId: 1,
 };
 
 let currentLevel = 4.0;
@@ -818,6 +872,7 @@ let editLevel = 4.0;
 let activeScoreId = null;
 let activeEditId = null;
 let activeEditMatchId = null;
+let quickMatchType = 'doubles';
 
 // ── Persistence ────────────────────────────────────────────────────────────
 function save() { localStorage.setItem('bmt_v1', JSON.stringify(state)); }
@@ -826,6 +881,8 @@ function load() {
     const raw = localStorage.getItem('bmt_v1');
     if (raw) Object.assign(state, JSON.parse(raw));
   } catch (e) {}
+  const maxMatchId = state.matches.reduce((m, x) => Math.max(m, x.id || 0), 0);
+  if (!state.nextMatchId || state.nextMatchId <= maxMatchId) state.nextMatchId = maxMatchId + 1;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -943,10 +1000,12 @@ const App = {
     state.settings.avoidImbalance = document.getElementById('opt-avoid-imbalance').checked;
     save();
     if (state.players.length < 4) { alert('Need at least 4 players!'); return; }
-    state.matches = buildSchedule(); save(); switchTab('matches');
+    const impromptu = state.matches.filter(m => m.impromptu);
+    state.matches = [...impromptu, ...buildSchedule()]; save(); switchTab('matches');
   },
   confirmRegenerate() {
-    if (state.matches.length > 0 && !confirm('Regenerate? All scores will be cleared.')) return;
+    const scheduled = state.matches.filter(m => !m.impromptu);
+    if (scheduled.length > 0 && !confirm('Regenerate the scheduled games? Their scores will be cleared. (Any impromptu matches you\'ve added will be kept.)')) return;
     this.generateMatches();
   },
 
@@ -955,8 +1014,9 @@ const App = {
     activeScoreId = matchId;
     const n1 = m.pair1.map(playerName).join(' & ');
     const n2 = m.pair2.map(playerName).join(' & ');
+    const gameInfo = m.impromptu ? '⚡ Impromptu' : `Game ${m.gameNum}${state.settings.courts > 1 ? ` · Court ${m.court}` : ''}`;
     document.getElementById('modal-info').innerHTML =
-      `<strong>Game ${m.gameNum}</strong>${state.settings.courts > 1 ? ` · Court ${m.court}` : ''}<br>${escapeHtml(n1)} (Lv ${battleLevel(m.pair1).toFixed(1)}) vs ${escapeHtml(n2)} (Lv ${battleLevel(m.pair2).toFixed(1)})`;
+      `<strong>${gameInfo}</strong><br>${escapeHtml(n1)} (Lv ${battleLevel(m.pair1).toFixed(1)}) vs ${escapeHtml(n2)} (Lv ${battleLevel(m.pair2).toFixed(1)})`;
     document.getElementById('slabel-1').textContent = n1;
     document.getElementById('slabel-2').textContent = n2;
     document.getElementById('sinput-1').value = m.score1 ?? '';
@@ -994,6 +1054,58 @@ const App = {
     const m = state.matches.find(x => x.id === activeEditMatchId);
     if (m) { m.pair1 = [ids[0], ids[1]]; m.pair2 = [ids[2], ids[3]]; save(); }
     this.closeEditMatch(); renderMatches();
+  },
+
+  removeMatch(id) {
+    if (!confirm('Delete this match?')) return;
+    state.matches = state.matches.filter(m => m.id !== id);
+    save(); renderMatches(); renderRankings();
+  },
+
+  openQuickMatch() {
+    this.setQuickType('doubles');
+    ['qm-p1a', 'qm-p1b', 'qm-p2a', 'qm-p2b', 'qm-score1', 'qm-score2'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('qm-datalist').innerHTML =
+      state.players.map(p => `<option value="${escapeHtml(p.name)}"></option>`).join('');
+    document.getElementById('quick-match-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('qm-p1a').focus(), 100);
+  },
+  closeQuickMatch() { document.getElementById('quick-match-modal').classList.add('hidden'); },
+  setQuickType(type) {
+    quickMatchType = type;
+    document.getElementById('qm-type-doubles').classList.toggle('active', type === 'doubles');
+    document.getElementById('qm-type-singles').classList.toggle('active', type === 'singles');
+    document.getElementById('qm-p1b-row').classList.toggle('hidden', type === 'singles');
+    document.getElementById('qm-p2b-row').classList.toggle('hidden', type === 'singles');
+  },
+  resolvePlayer(name) {
+    const trimmed = name.trim();
+    const existing = state.players.find(p => p.name.toLowerCase() === trimmed.toLowerCase());
+    if (existing) return existing.id;
+    const id = state.nextId++;
+    state.players.push({ id, name: trimmed, sex: 'M', level: 4.0 });
+    return id;
+  },
+  saveQuickMatch() {
+    const fids1 = quickMatchType === 'singles' ? ['qm-p1a'] : ['qm-p1a', 'qm-p1b'];
+    const fids2 = quickMatchType === 'singles' ? ['qm-p2a'] : ['qm-p2a', 'qm-p2b'];
+    const rawNames = [...fids1, ...fids2].map(fid => document.getElementById(fid).value);
+    if (rawNames.some(n => !n.trim())) { alert('Enter a name for every player.'); return; }
+    if (new Set(rawNames.map(n => n.trim().toLowerCase())).size < rawNames.length) {
+      alert('Each player slot must be a different name.'); return;
+    }
+    const pair1 = fids1.map(fid => this.resolvePlayer(document.getElementById(fid).value));
+    const pair2 = fids2.map(fid => this.resolvePlayer(document.getElementById(fid).value));
+    const s1raw = document.getElementById('qm-score1').value;
+    const s2raw = document.getElementById('qm-score2').value;
+    const score1 = s1raw === '' ? null : parseInt(s1raw);
+    const score2 = s2raw === '' ? null : parseInt(s2raw);
+    if ((score1 === null) !== (score2 === null)) { alert('Enter both scores, or leave both blank to add them later.'); return; }
+    if (score1 !== null && (isNaN(score1) || isNaN(score2) || score1 < 0 || score2 < 0)) { alert('Enter valid scores.'); return; }
+    state.matches.push({ id: state.nextMatchId++, gameNum: null, court: null, impromptu: true, pair1, pair2, score1, score2 });
+    save();
+    this.closeQuickMatch();
+    renderPlayers(); renderMatches(); renderRankings();
   },
 
   moveGame(gameNum, direction) {
@@ -1062,7 +1174,7 @@ function buildSchedule() {
     for (let court = 1; court <= courts; court++) {
       const four = pickFour(usedThisRound); if (!four) continue;
       const { pair1, pair2 } = bestPairing(four);
-      matches.push({ id: matches.length + 1, gameNum: game, court, pair1, pair2, score1: null, score2: null });
+      matches.push({ id: state.nextMatchId++, gameNum: game, court, pair1, pair2, score1: null, score2: null });
       four.forEach(p => { played[p.id]++; usedThisRound.add(p.id); });
     }
   }
@@ -1120,11 +1232,20 @@ function renderMatches() {
   const noMsg = document.getElementById('no-matches');
   if (!state.matches.length) { list.innerHTML = ''; noMsg.classList.remove('hidden'); return; }
   noMsg.classList.add('hidden');
+  const impromptu = state.matches.filter(m => m.impromptu);
+  const scheduled = state.matches.filter(m => !m.impromptu);
   const groups = {};
-  state.matches.forEach(m => { if (!groups[m.gameNum]) groups[m.gameNum] = []; groups[m.gameNum].push(m); });
+  scheduled.forEach(m => { if (!groups[m.gameNum]) groups[m.gameNum] = []; groups[m.gameNum].push(m); });
   const gameNums = Object.keys(groups).map(Number).sort((a, b) => a - b);
   const total = gameNums.length;
-  list.innerHTML = gameNums.map((gNum, idx) => {
+  let html = '';
+  if (impromptu.length) {
+    html += `<div class="game-group impromptu-group">
+      <div class="game-group-title"><span>⚡ Impromptu</span></div>
+      ${impromptu.map(m => matchCardHtml(m)).join('')}
+    </div>`;
+  }
+  html += gameNums.map((gNum, idx) => {
     const ms = groups[gNum];
     const upBtn = idx > 0 ? `<button class="reorder-btn" aria-label="Move game up" title="Move up" onclick="App.moveGame(${gNum},-1)">↑</button>` : '';
     const dnBtn = idx < total-1 ? `<button class="reorder-btn" aria-label="Move game down" title="Move down" onclick="App.moveGame(${gNum},1)">↓</button>` : '';
@@ -1133,6 +1254,7 @@ function renderMatches() {
       ${ms.map(m => matchCardHtml(m)).join('')}
     </div>`;
   }).join('');
+  list.innerHTML = html;
 }
 
 function matchCardHtml(m) {
@@ -1151,21 +1273,24 @@ function matchCardHtml(m) {
   } else {
     scoreHtml = `<div class="match-score-area"><span class="score-add">+ Score</span></div>`;
   }
-  const courtTag = state.settings.courts > 1 ? `<span class="court-tag">Court ${m.court}</span>` : '';
+  const courtTag = m.impromptu
+    ? `<span class="court-tag">⚡ Impromptu</span>`
+    : (state.settings.courts > 1 ? `<span class="court-tag">Court ${m.court}</span>` : '');
+  const actionBtn = m.impromptu
+    ? `<button class="match-edit-btn" aria-label="Delete match" title="Delete match" onclick="App.removeMatch(${m.id})">🗑️</button>`
+    : `<button class="match-edit-btn" aria-label="Edit match players" title="Edit match" onclick="App.openEditMatch(${m.id})">✏️</button>`;
   return `<div class="match-card ${scored ? 'scored' : ''}">
     <div class="match-card-top">
       ${courtTag}
-      <button class="match-edit-btn" aria-label="Edit match players" title="Edit match" onclick="App.openEditMatch(${m.id})">✏️</button>
+      ${actionBtn}
     </div>
     <div class="match-body" onclick="App.openScore(${m.id})">
       <div class="team-row ${p1Won ? 'win' : ''}">
-        ${playerSlot(m.pair1[0])}
-        ${playerSlot(m.pair1[1])}
+        ${m.pair1.map(playerSlot).join('')}
       </div>
       <div class="court-net"><span>net</span></div>
       <div class="team-row ${p2Won ? 'win' : ''}">
-        ${playerSlot(m.pair2[0])}
-        ${playerSlot(m.pair2[1])}
+        ${m.pair2.map(playerSlot).join('')}
       </div>
     </div>
     ${scoreHtml}
@@ -1204,6 +1329,7 @@ document.addEventListener('keydown', e => {
     if (activeScoreId !== null) App.closeScore();
     if (activeEditId !== null) App.closeEdit();
     if (activeEditMatchId !== null) App.closeEditMatch();
+    if (!document.getElementById('quick-match-modal').classList.contains('hidden')) App.closeQuickMatch();
   }
 });
 
