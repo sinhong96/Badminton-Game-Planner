@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Badminton" />
+  <meta name="description" content="Badminton Match Maker — organize players, generate fair court schedules across multiple games and courts, track scores, and view rankings for your badminton sessions." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%F0%9F%8F%B8%3C/text%3E%3C/svg%3E" />
+  <title>🏸 Badminton Match Maker</title>
+<style>
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --primary: #5b7be8;
+  --secondary: #eef0f8;
+  --male-bg: #e8f5e9;
+  --male-border: #b2dfb3;
+  --male-color: #2e7d32;
+  --female-bg: #fce4ec;
+  --female-border: #f8bbd0;
+  --female-color: #c2185b;
+  --text: #1e1e2e;
+  --text-muted: #6b6f85;
+  --border: #e2e6f0;
+  --shadow: 0 2px 14px rgba(0,0,0,0.07);
+  --radius: 14px;
+  --green: #4caf50;
+  --red: #ef5350;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* ── Header ── */
+header {
+  background: white;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 1px 8px rgba(0,0,0,0.05);
+  padding-top: env(safe-area-inset-top);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.9rem 1.25rem 0.4rem;
+}
+
+.logo { font-size: 1.4rem; }
+
+h1 { font-size: 1.15rem; font-weight: 700; }
+
+.tabs {
+  display: flex;
+  padding: 0 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar { display: none; }
+
+.tab {
+  padding: 0.6rem 1rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-family: inherit;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* ── Layout ── */
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 5rem;
+  padding-left: calc(1rem + env(safe-area-inset-left));
+  padding-right: calc(1rem + env(safe-area-inset-right));
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+h2 { font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.9rem; }
+
+/* ── Card ── */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 1rem;
+}
+.form-card { margin-bottom: 1rem; }
+
+/* ── Form ── */
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.form-row > label:first-child {
+  min-width: 150px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  flex: 1;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 1rem; /* 16px prevents iOS zoom */
+  font-family: inherit;
+  background: white;
+  color: var(--text);
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+}
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(91,123,232,0.12);
+}
+
+.toggle-row { justify-content: space-between; }
+.toggle-row > label:first-child { min-width: auto; flex: 1; }
+
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  inset: 0;
+  background: #d0d5e8;
+  border-radius: 26px;
+  cursor: pointer;
+  transition: 0.25s;
+}
+.slider::before {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.25s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.toggle input:checked + .slider { background: var(--primary); }
+.toggle input:checked + .slider::before { transform: translateX(20px); }
+
+.radio-group { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.radio-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0.45rem 0.9rem;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  user-select: none;
+  min-height: 44px;
+}
+.male-opt { color: var(--male-color); }
+.female-opt { color: var(--female-color); }
+
+.level-picker { display: flex; align-items: center; gap: 0.75rem; }
+.lv-btn {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 10px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+.lv-btn:active { background: var(--secondary); }
+.lv-val {
+  font-size: 1.3rem;
+  font-weight: 700;
+  min-width: 36px;
+  text-align: center;
+  color: var(--primary);
+}
+
+/* ── Buttons ── */
+.btn {
+  padding: 0.55rem 1.1rem;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-family: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.btn:active { opacity: 0.75; transform: scale(0.97); }
+.btn-primary { background: var(--primary); color: white; }
+.btn-secondary { background: var(--secondary); color: var(--text); }
+.btn-danger { background: #ffeaee; color: #c62828; font-size: 0.82rem; padding: 0.35rem 0.75rem; }
+.btn-block { width: 100%; padding: 0.9rem; font-size: 0.95rem; margin-top: 0.5rem; }
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.badge {
+  background: var(--secondary);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.15rem 0.5rem;
+  border-radius: 99px;
+}
+
+/* ── Players Grid ── */
+.players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 0.75rem;
+}
+.player-card {
+  border-radius: var(--radius);
+  padding: 1rem 0.75rem;
+  text-align: center;
+  position: relative;
+}
+.player-card.male { background: var(--male-bg); border: 1px solid var(--male-border); }
+.player-card.female { background: var(--female-bg); border: 1px solid var(--female-border); }
+.p-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin: 0 auto 0.5rem;
+}
+.male .p-icon { background: #c8e6c9; }
+.female .p-icon { background: #f8bbd0; }
+.p-name { font-weight: 600; font-size: 0.88rem; margin-bottom: 0.2rem; word-break: break-word; }
+.p-level { font-size: 0.78rem; color: var(--text-muted); }
+.p-remove {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  opacity: 0.5;
+  padding: 4px;
+  min-width: 28px;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.p-remove:active { opacity: 1; color: var(--red); }
+.p-edit {
+  margin-top: 0.6rem;
+  background: rgba(255,255,255,0.7);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  padding: 0.3rem 0.6rem;
+  font-family: inherit;
+  touch-action: manipulation;
+  min-height: 32px;
+}
+.p-edit:active { background: white; color: var(--primary); border-color: var(--primary); }
+
+/* ── Avoid Pairs ── */
+.hint { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.9rem; line-height: 1.5; }
+.avoid-row { align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.avoid-row select { flex: 1; min-width: 100px; }
+.chip {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  background: var(--secondary);
+  padding: 0.25rem 0.6rem;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+.avoid-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  gap: 0.5rem;
+}
+
+/* ── Match Cards ── */
+.game-group { margin-bottom: 1.25rem; }
+.game-group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 0.5rem;
+}
+.reorder-btns { display: flex; gap: 0.25rem; }
+.reorder-btn {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: 0.2rem 0.55rem;
+  color: var(--text-muted);
+  font-family: inherit;
+  min-height: 32px;
+  min-width: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.reorder-btn:active { background: var(--primary); color: white; border-color: var(--primary); }
+
+.match-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow);
+  margin-bottom: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-left: 4px solid transparent;
+}
+
+.match-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.match-card-top .match-edit-btn { margin-left: auto; }
+
+.court-tag {
+  font-size: 0.72rem;
+  background: var(--secondary);
+  color: var(--text-muted);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+/* Court-style match body: two stacked team rows split by a net divider */
+.match-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  cursor: pointer;
+  padding: 0.3rem 0.2rem;
+  background: var(--secondary);
+  border-radius: 10px;
+}
+.team-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 0.5rem;
+}
+.player-slot { flex: 1; text-align: center; min-width: 0; }
+.team-names { font-size: 0.85rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.team-level { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+.team-row.win {
+  background: rgba(76, 175, 80, 0.14);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(76, 175, 80, 0.4);
+}
+.team-row.win .team-names { color: var(--green); }
+
+.court-net {
+  position: relative;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  line-height: 1;
+}
+.court-net::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--border);
+  z-index: 0;
+}
+.court-net > span {
+  position: relative;
+  z-index: 1;
+  background: var(--secondary);
+  padding: 0 0.5rem;
+}
+
+.match-score-area { text-align: right; min-width: 56px; flex-shrink: 0; align-self: flex-end; }
+.score-display { font-size: 1rem; font-weight: 700; line-height: 1; }
+.score-add { font-size: 0.75rem; color: var(--primary); font-weight: 500; }
+.c-win { color: var(--green); }
+.c-loss { color: var(--red); }
+
+.match-edit-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.45rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  min-height: 36px;
+  min-width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.match-edit-btn:active { background: var(--secondary); color: var(--primary); border-color: var(--primary); }
+
+/* ── Rankings ── */
+.table-card { padding: 0; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left;
+  padding: 0.7rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  background: #fafbff;
+}
+tbody td { padding: 0.85rem 1rem; font-size: 0.9rem; border-bottom: 1px solid var(--border); }
+tbody tr:last-child td { border-bottom: none; }
+.player-cell { display: flex; align-items: center; gap: 0.5rem; }
+.gender-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.gender-dot.male { background: var(--male-color); }
+.gender-dot.female { background: var(--female-color); }
+.pts-positive { color: var(--green); font-weight: 700; }
+.pts-negative { color: var(--red); font-weight: 700; }
+.pts-zero { color: var(--text-muted); font-weight: 700; }
+
+/* ── Modals ── */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+@media (min-width: 480px) {
+  .modal { align-items: center; padding: 1rem; }
+}
+.modal-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+}
+.modal-box {
+  position: relative;
+  background: white;
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
+  width: 100%;
+  max-width: 440px;
+  box-shadow: 0 -4px 40px rgba(0,0,0,0.15);
+  max-height: 92vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (min-width: 480px) {
+  .modal-box {
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    max-height: 90vh;
+  }
+}
+.modal-box h3 { margin-bottom: 0.9rem; }
+.modal-info {
+  background: var(--secondary);
+  border-radius: 9px;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  margin-bottom: 1rem;
+  color: var(--text-muted);
+}
+
+/* Score inputs */
+.score-row { display: flex; align-items: flex-end; gap: 0.75rem; margin-bottom: 0.5rem; }
+.score-col { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; }
+.score-col label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score-col input { padding: 0.7rem 0.5rem; font-size: 1.4rem; text-align: center; font-weight: 700; border: 2px solid var(--border); border-radius: 9px; min-height: 56px; }
+.score-col input:focus { border-color: var(--primary); }
+.score-vs { font-weight: 700; color: var(--text-muted); padding-bottom: 0.7rem; flex-shrink: 0; }
+
+/* Edit match sections */
+.em-section { margin-bottom: 0.5rem; }
+.em-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.4rem; }
+.em-divider {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0.5rem 0 0.75rem;
+  position: relative;
+}
+.em-divider::before, .em-divider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 40%;
+  height: 1px;
+  background: var(--border);
+}
+.em-divider::before { left: 0; }
+.em-divider::after { right: 0; }
+
+/* ── Utilities ── */
+.hidden { display: none !important; }
+.empty-msg { text-align: center; color: var(--text-muted); padding: 2.5rem 1rem; font-size: 0.88rem; }
+
+/* ── Responsive ── */
+@media (max-width: 400px) {
+  .form-row > label:first-child { min-width: 110px; font-size: 0.82rem; }
+  .players-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .team-names { font-size: 0.8rem; }
+  h1 { font-size: 1rem; }
+}
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <span class="logo">🏸</span>
+      <h1>Badminton Match Maker</h1>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="players">👤 Players</button>
+      <button class="tab" data-tab="setup">⚙️ Setup</button>
+      <button class="tab" data-tab="matches">📋 Matches</button>
+      <button class="tab" data-tab="rankings">🏆 Rankings</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ── PLAYERS TAB ── -->
+    <section id="tab-players" class="tab-content active">
+      <div class="section-header">
+        <h2>Players <span id="player-count" class="badge"></span></h2>
+        <button class="btn btn-primary" onclick="App.showAddForm()">+ Add Player</button>
+      </div>
+
+      <div id="add-player-form" class="card form-card hidden">
+        <h3>New Player</h3>
+        <div class="form-row">
+          <label>Name</label>
+          <input type="text" id="player-name" placeholder="Enter name" autocomplete="off" />
+        </div>
+        <div class="form-row">
+          <label>Gender</label>
+          <div class="radio-group">
+            <label class="radio-opt male-opt"><input type="radio" name="psex" value="M" checked /> Male</label>
+            <label class="radio-opt female-opt"><input type="radio" name="psex" value="F" /> Female</label>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Level (1–7)</label>
+          <div class="level-picker">
+            <button class="lv-btn" id="lv-dec" aria-label="Decrease level" title="Decrease level">−</button>
+            <span class="lv-val" id="lv-val">4.0</span>
+            <button class="lv-btn" id="lv-inc" aria-label="Increase level" title="Increase level">+</button>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" onclick="App.hideAddForm()">Cancel</button>
+          <button class="btn btn-primary" onclick="App.addPlayer()">Add</button>
+        </div>
+      </div>
+
+      <div id="players-grid" class="players-grid"></div>
+      <p id="no-players" class="empty-msg">No players yet — add some above!</p>
+    </section>
+
+    <!-- ── SETUP TAB ── -->
+    <section id="tab-setup" class="tab-content">
+      <div class="section-header"><h2>Game Setup</h2></div>
+
+      <div class="card">
+        <h3>Basic Settings</h3>
+        <div class="form-row">
+          <label>Total Games</label>
+          <input type="number" id="total-games" min="1" max="99" value="8" inputmode="numeric" />
+        </div>
+        <div class="form-row">
+          <label>Number of Courts</label>
+          <input type="number" id="courts" min="1" max="10" value="1" inputmode="numeric" />
+        </div>
+        <div class="form-row toggle-row">
+          <label>Similar Battle Level Mode</label>
+          <label class="toggle"><input type="checkbox" id="opt-battle-level" checked /><span class="slider"></span></label>
+        </div>
+        <div class="form-row toggle-row">
+          <label>Avoid Men vs Women Imbalance</label>
+          <label class="toggle"><input type="checkbox" id="opt-avoid-imbalance" checked /><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Advanced: Avoid Partner Pairs</h3>
+        <p class="hint">Players listed here will never be paired as partners on the same team.</p>
+        <div class="form-row avoid-row">
+          <select id="avoid-a"></select>
+          <span class="chip">not with</span>
+          <select id="avoid-b"></select>
+          <button class="btn btn-secondary" onclick="App.addAvoidPair()">Add</button>
+        </div>
+        <div id="avoid-list"></div>
+      </div>
+
+      <button class="btn btn-primary btn-block" onclick="App.generateMatches()">🏸 Generate Matches</button>
+    </section>
+
+    <!-- ── MATCHES TAB ── -->
+    <section id="tab-matches" class="tab-content">
+      <div class="section-header">
+        <h2>Match Schedule</h2>
+        <button class="btn btn-secondary" onclick="App.confirmRegenerate()">↺ Redo</button>
+      </div>
+      <div id="matches-list"></div>
+      <p id="no-matches" class="empty-msg">No matches yet — go to Setup and generate!</p>
+    </section>
+
+    <!-- ── RANKINGS TAB ── -->
+    <section id="tab-rankings" class="tab-content">
+      <div class="section-header"><h2>Rankings</h2></div>
+      <div class="card table-card">
+        <table>
+          <thead><tr><th>#</th><th>Player</th><th>Played</th><th>Wins</th><th>Points</th></tr></thead>
+          <tbody id="rank-body"></tbody>
+        </table>
+      </div>
+      <p id="no-rankings" class="empty-msg">Enter match scores to see rankings.</p>
+    </section>
+
+  </main>
+
+  <!-- Edit Match Modal -->
+  <div id="edit-match-modal" class="modal hidden">
+    <div class="modal-bg" onclick="App.closeEditMatch()"></div>
+    <div class="modal-box">
+      <h3>Edit Match Players</h3>
+      <p id="em-game-info" class="modal-info"></p>
+      <div class="em-section">
+        <div class="em-label">Pair 1</div>
+        <div class="form-row"><label>Player A</label><select id="em-p1a"></select></div>
+        <div class="form-row"><label>Player B</label><select id="em-p1b"></select></div>
+      </div>
+      <div class="em-divider">vs</div>
+      <div class="em-section">
+        <div class="em-label">Pair 2</div>
+        <div class="form-row"><label>Player A</label><select id="em-p2a"></select></div>
+        <div class="form-row"><label>Player B</label><select id="em-p2b"></select></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeEditMatch()">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveEditMatch()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Player Modal -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-bg" onclick="App.closeEdit()"></div>
+    <div class="modal-box">
+      <h3>Edit Player</h3>
+      <div class="form-row">
+        <label>Name</label>
+        <input type="text" id="edit-name" placeholder="Player name" autocomplete="off" />
+      </div>
+      <div class="form-row">
+        <label>Gender</label>
+        <div class="radio-group">
+          <label class="radio-opt male-opt"><input type="radio" name="esex" value="M" /> Male</label>
+          <label class="radio-opt female-opt"><input type="radio" name="esex" value="F" /> Female</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Level (1–7)</label>
+        <div class="level-picker">
+          <button class="lv-btn" id="elv-dec" aria-label="Decrease level" title="Decrease level">−</button>
+          <span class="lv-val" id="elv-val">4.0</span>
+          <button class="lv-btn" id="elv-inc" aria-label="Increase level" title="Increase level">+</button>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeEdit()">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveEdit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Score Modal -->
+  <div id="score-modal" class="modal hidden">
+    <div class="modal-bg" onclick="App.closeScore()"></div>
+    <div class="modal-box">
+      <h3>Enter Score</h3>
+      <div id="modal-info" class="modal-info"></div>
+      <div class="score-row">
+        <div class="score-col">
+          <label id="slabel-1"></label>
+          <input type="number" id="sinput-1" min="0" max="99" placeholder="0" inputmode="numeric" />
+        </div>
+        <span class="score-vs">vs</span>
+        <div class="score-col">
+          <label id="slabel-2"></label>
+          <input type="number" id="sinput-2" min="0" max="99" placeholder="0" inputmode="numeric" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeScore()">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveScore()">Save</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const state = {
+  players: [],
+  settings: {
+    totalGames: 8,
+    courts: 1,
+    battleLevelMode: true,
+    avoidImbalance: true,
+    avoidPartners: [],
+  },
+  matches: [],
+  nextId: 1,
+};
+
+let currentLevel = 4.0;
+let editLevel = 4.0;
+let activeScoreId = null;
+let activeEditId = null;
+let activeEditMatchId = null;
+
+// ── Persistence ────────────────────────────────────────────────────────────
+function save() { localStorage.setItem('bmt_v1', JSON.stringify(state)); }
+function load() {
+  try {
+    const raw = localStorage.getItem('bmt_v1');
+    if (raw) Object.assign(state, JSON.parse(raw));
+  } catch (e) {}
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function getPlayer(id) { return state.players.find(p => p.id === id); }
+function pairKey(a, b) { return [a, b].sort((x, y) => x - y).join('-'); }
+function battleLevel(ids) { return ids.reduce((s, id) => s + (getPlayer(id)?.level ?? 0), 0); }
+function pairGender(ids) {
+  const s = ids.map(id => getPlayer(id)?.sex);
+  if (s.includes('M') && s.includes('F')) return 'mixed';
+  return s.every(x => x === 'M') ? 'male' : 'female';
+}
+function playerName(id) { return getPlayer(id)?.name ?? '?'; }
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// ── Tab Switching ──────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(s => s.classList.toggle('active', s.id === `tab-${name}`));
+  if (name === 'matches') renderMatches();
+  if (name === 'rankings') renderRankings();
+  if (name === 'setup') { syncSettingsUI(); renderAvoidList(); }
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+// ── Level Pickers ──────────────────────────────────────────────────────────
+function updateLevelDisplay() { document.getElementById('lv-val').textContent = currentLevel.toFixed(1); }
+function updateEditLevelDisplay() { document.getElementById('elv-val').textContent = editLevel.toFixed(1); }
+
+document.getElementById('lv-dec').addEventListener('click', () => {
+  if (currentLevel > 1.0) { currentLevel = Math.round((currentLevel - 0.5) * 10) / 10; updateLevelDisplay(); }
+});
+document.getElementById('lv-inc').addEventListener('click', () => {
+  if (currentLevel < 7.0) { currentLevel = Math.round((currentLevel + 0.5) * 10) / 10; updateLevelDisplay(); }
+});
+document.getElementById('elv-dec').addEventListener('click', () => {
+  if (editLevel > 1.0) { editLevel = Math.round((editLevel - 0.5) * 10) / 10; updateEditLevelDisplay(); }
+});
+document.getElementById('elv-inc').addEventListener('click', () => {
+  if (editLevel < 7.0) { editLevel = Math.round((editLevel + 0.5) * 10) / 10; updateEditLevelDisplay(); }
+});
+
+document.getElementById('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') App.addPlayer(); });
+document.getElementById('edit-name').addEventListener('keydown', e => { if (e.key === 'Enter') App.saveEdit(); });
+
+// ── App Object ─────────────────────────────────────────────────────────────
+const App = {
+  showAddForm() {
+    currentLevel = 4.0; updateLevelDisplay();
+    document.getElementById('player-name').value = '';
+    document.querySelector('input[name="psex"][value="M"]').checked = true;
+    document.getElementById('add-player-form').classList.remove('hidden');
+    setTimeout(() => document.getElementById('player-name').focus(), 100);
+  },
+  hideAddForm() { document.getElementById('add-player-form').classList.add('hidden'); },
+
+  addPlayer() {
+    const name = document.getElementById('player-name').value.trim();
+    if (!name) { alert('Please enter a player name.'); return; }
+    const sex = document.querySelector('input[name="psex"]:checked').value;
+    state.players.push({ id: state.nextId++, name, sex, level: currentLevel });
+    save(); this.hideAddForm(); renderPlayers();
+  },
+
+  removePlayer(id) {
+    if (!confirm(`Remove this player?`)) return;
+    state.players = state.players.filter(p => p.id !== id);
+    state.settings.avoidPartners = state.settings.avoidPartners.filter(ap => ap.a !== id && ap.b !== id);
+    save(); renderPlayers();
+  },
+
+  openEdit(id) {
+    const p = getPlayer(id); if (!p) return;
+    activeEditId = id; editLevel = Number(p.level);
+    document.getElementById('edit-name').value = p.name;
+    document.querySelector(`input[name="esex"][value="${p.sex}"]`).checked = true;
+    updateEditLevelDisplay();
+    document.getElementById('edit-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('edit-name').focus(), 100);
+  },
+  closeEdit() { document.getElementById('edit-modal').classList.add('hidden'); activeEditId = null; },
+  saveEdit() {
+    const name = document.getElementById('edit-name').value.trim();
+    if (!name) { alert('Please enter a player name.'); return; }
+    const sex = document.querySelector('input[name="esex"]:checked').value;
+    const p = getPlayer(activeEditId);
+    if (p) { p.name = name; p.sex = sex; p.level = editLevel; save(); }
+    this.closeEdit(); renderPlayers();
+  },
+
+  addAvoidPair() {
+    const a = parseInt(document.getElementById('avoid-a').value);
+    const b = parseInt(document.getElementById('avoid-b').value);
+    if (!a || !b) { alert('Select two players.'); return; }
+    if (a === b) { alert('Select two different players.'); return; }
+    const key = pairKey(a, b);
+    if (state.settings.avoidPartners.some(ap => pairKey(ap.a, ap.b) === key)) { alert('Already in the list.'); return; }
+    state.settings.avoidPartners.push({ a, b }); save(); renderAvoidList();
+  },
+  removeAvoidPair(key) {
+    state.settings.avoidPartners = state.settings.avoidPartners.filter(ap => pairKey(ap.a, ap.b) !== key);
+    save(); renderAvoidList();
+  },
+
+  generateMatches() {
+    state.settings.totalGames = parseInt(document.getElementById('total-games').value) || 8;
+    state.settings.courts = parseInt(document.getElementById('courts').value) || 1;
+    state.settings.battleLevelMode = document.getElementById('opt-battle-level').checked;
+    state.settings.avoidImbalance = document.getElementById('opt-avoid-imbalance').checked;
+    save();
+    if (state.players.length < 4) { alert('Need at least 4 players!'); return; }
+    state.matches = buildSchedule(); save(); switchTab('matches');
+  },
+  confirmRegenerate() {
+    if (state.matches.length > 0 && !confirm('Regenerate? All scores will be cleared.')) return;
+    this.generateMatches();
+  },
+
+  openScore(matchId) {
+    const m = state.matches.find(x => x.id === matchId); if (!m) return;
+    activeScoreId = matchId;
+    const n1 = m.pair1.map(playerName).join(' & ');
+    const n2 = m.pair2.map(playerName).join(' & ');
+    document.getElementById('modal-info').innerHTML =
+      `<strong>Game ${m.gameNum}</strong>${state.settings.courts > 1 ? ` · Court ${m.court}` : ''}<br>${escapeHtml(n1)} (Lv ${battleLevel(m.pair1).toFixed(1)}) vs ${escapeHtml(n2)} (Lv ${battleLevel(m.pair2).toFixed(1)})`;
+    document.getElementById('slabel-1').textContent = n1;
+    document.getElementById('slabel-2').textContent = n2;
+    document.getElementById('sinput-1').value = m.score1 ?? '';
+    document.getElementById('sinput-2').value = m.score2 ?? '';
+    document.getElementById('score-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('sinput-1').focus(), 100);
+  },
+  closeScore() { document.getElementById('score-modal').classList.add('hidden'); activeScoreId = null; },
+  saveScore() {
+    const s1 = parseInt(document.getElementById('sinput-1').value);
+    const s2 = parseInt(document.getElementById('sinput-2').value);
+    if (isNaN(s1) || isNaN(s2) || s1 < 0 || s2 < 0) { alert('Enter valid scores for both teams.'); return; }
+    const m = state.matches.find(x => x.id === activeScoreId);
+    if (m) { m.score1 = s1; m.score2 = s2; save(); }
+    this.closeScore(); renderMatches(); renderRankings();
+  },
+
+  openEditMatch(id) {
+    const m = state.matches.find(x => x.id === id); if (!m) return;
+    activeEditMatchId = id;
+    const opts = state.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (Lv ${Number(p.level).toFixed(1)})</option>`).join('');
+    document.getElementById('em-game-info').textContent =
+      `Game ${m.gameNum}${state.settings.courts > 1 ? ` · Court ${m.court}` : ''}`;
+    ['em-p1a','em-p1b','em-p2a','em-p2b'].forEach((fid, i) => {
+      document.getElementById(fid).innerHTML = opts;
+      document.getElementById(fid).value = [...m.pair1, ...m.pair2][i];
+    });
+    document.getElementById('edit-match-modal').classList.remove('hidden');
+  },
+  closeEditMatch() { document.getElementById('edit-match-modal').classList.add('hidden'); activeEditMatchId = null; },
+  saveEditMatch() {
+    const ids = ['em-p1a','em-p1b','em-p2a','em-p2b'].map(fid => parseInt(document.getElementById(fid).value));
+    if (ids.some(isNaN)) { alert('Select a player for every slot.'); return; }
+    if (new Set(ids).size < 4) { alert('Each slot must be a different player.'); return; }
+    const m = state.matches.find(x => x.id === activeEditMatchId);
+    if (m) { m.pair1 = [ids[0], ids[1]]; m.pair2 = [ids[2], ids[3]]; save(); }
+    this.closeEditMatch(); renderMatches();
+  },
+
+  moveGame(gameNum, direction) {
+    const nums = [...new Set(state.matches.map(m => m.gameNum))].sort((a, b) => a - b);
+    const idx = nums.indexOf(gameNum);
+    const swapIdx = idx + direction;
+    if (swapIdx < 0 || swapIdx >= nums.length) return;
+    const swapNum = nums[swapIdx];
+    state.matches.forEach(m => {
+      if (m.gameNum === gameNum) m.gameNum = swapNum;
+      else if (m.gameNum === swapNum) m.gameNum = gameNum;
+    });
+    save(); renderMatches();
+  },
+};
+
+// ── Matching Algorithm ─────────────────────────────────────────────────────
+function buildSchedule() {
+  const { players, settings } = state;
+  const { totalGames, courts, battleLevelMode, avoidImbalance, avoidPartners } = settings;
+  const matches = [];
+  const played = {};
+  players.forEach(p => played[p.id] = 0);
+  const avoidSet = new Set(avoidPartners.map(ap => pairKey(ap.a, ap.b)));
+
+  function isAvoided(a, b) { return avoidSet.has(pairKey(a, b)); }
+
+  function pickFour(usedThisRound) {
+    const available = players.filter(p => !usedThisRound.has(p.id));
+    const sorted = [...available].sort((a, b) => (played[a.id] - played[b.id]) || (Math.random() - 0.5));
+    if (sorted.length < 4) return null;
+    if (avoidImbalance) {
+      const min = played[sorted[0].id];
+      const eligible = sorted.filter(p => played[p.id] <= min + 2);
+      const M = eligible.filter(p => p.sex === 'M');
+      const F = eligible.filter(p => p.sex === 'F');
+      if (M.length >= 2 && F.length >= 2) return [M[0], M[1], F[0], F[1]];
+    }
+    return sorted.slice(0, 4);
+  }
+
+  function bestPairing(four) {
+    const [a, b, c, d] = four;
+    const options = [
+      { pair1: [a.id, b.id], pair2: [c.id, d.id] },
+      { pair1: [a.id, c.id], pair2: [b.id, d.id] },
+      { pair1: [a.id, d.id], pair2: [b.id, c.id] },
+    ];
+    const valid = options.filter(o => !isAvoided(o.pair1[0], o.pair1[1]) && !isAvoided(o.pair2[0], o.pair2[1]));
+    const pool = valid.length > 0 ? valid : options;
+    let best = pool[0], bestScore = Infinity;
+    for (const o of pool) {
+      let score = 0;
+      if (battleLevelMode) score += Math.abs(battleLevel(o.pair1) - battleLevel(o.pair2)) * 10;
+      if (avoidImbalance) {
+        const g1 = pairGender(o.pair1), g2 = pairGender(o.pair2);
+        if ((g1 === 'male' && g2 === 'female') || (g1 === 'female' && g2 === 'male')) score += 200;
+      }
+      if (score < bestScore) { bestScore = score; best = o; }
+    }
+    return best;
+  }
+
+  for (let game = 1; game <= totalGames; game++) {
+    const usedThisRound = new Set();
+    for (let court = 1; court <= courts; court++) {
+      const four = pickFour(usedThisRound); if (!four) continue;
+      const { pair1, pair2 } = bestPairing(four);
+      matches.push({ id: matches.length + 1, gameNum: game, court, pair1, pair2, score1: null, score2: null });
+      four.forEach(p => { played[p.id]++; usedThisRound.add(p.id); });
+    }
+  }
+  return matches;
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function renderPlayers() {
+  const grid = document.getElementById('players-grid');
+  const noMsg = document.getElementById('no-players');
+  const count = document.getElementById('player-count');
+  if (state.players.length === 0) {
+    grid.innerHTML = ''; noMsg.classList.remove('hidden'); count.textContent = '';
+  } else {
+    noMsg.classList.add('hidden');
+    const M = state.players.filter(p => p.sex === 'M').length;
+    const F = state.players.filter(p => p.sex === 'F').length;
+    count.textContent = `${state.players.length} total · ${M}M ${F}F`;
+    grid.innerHTML = state.players.map(p => `
+      <div class="player-card ${p.sex === 'M' ? 'male' : 'female'}">
+        <button class="p-remove" aria-label="Remove player" title="Remove player" onclick="App.removePlayer(${p.id})">✕</button>
+        <div class="p-icon">${p.sex === 'M' ? '🧑' : '👩'}</div>
+        <div class="p-name">${escapeHtml(p.name)}</div>
+        <div class="p-level">Level ${Number(p.level).toFixed(1)}</div>
+        <button class="p-edit" aria-label="Edit player" title="Edit player" onclick="App.openEdit(${p.id})">✏️ Edit</button>
+      </div>`).join('');
+  }
+  const opts = ['<option value="">— select —</option>',
+    ...state.players.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`)].join('');
+  document.getElementById('avoid-a').innerHTML = opts;
+  document.getElementById('avoid-b').innerHTML = opts;
+}
+
+function renderAvoidList() {
+  const list = document.getElementById('avoid-list');
+  if (!state.settings.avoidPartners.length) {
+    list.innerHTML = '<p class="hint" style="margin-top:0.5rem;margin-bottom:0">None added yet.</p>'; return;
+  }
+  list.innerHTML = state.settings.avoidPartners.map(ap => {
+    const key = pairKey(ap.a, ap.b);
+    return `<div class="avoid-item"><span>${escapeHtml(playerName(ap.a))} + ${escapeHtml(playerName(ap.b))}</span>
+      <button class="btn btn-danger" onclick="App.removeAvoidPair('${key}')">Remove</button></div>`;
+  }).join('');
+}
+
+function syncSettingsUI() {
+  document.getElementById('total-games').value = state.settings.totalGames;
+  document.getElementById('courts').value = state.settings.courts;
+  document.getElementById('opt-battle-level').checked = state.settings.battleLevelMode;
+  document.getElementById('opt-avoid-imbalance').checked = state.settings.avoidImbalance;
+}
+
+function renderMatches() {
+  const list = document.getElementById('matches-list');
+  const noMsg = document.getElementById('no-matches');
+  if (!state.matches.length) { list.innerHTML = ''; noMsg.classList.remove('hidden'); return; }
+  noMsg.classList.add('hidden');
+  const groups = {};
+  state.matches.forEach(m => { if (!groups[m.gameNum]) groups[m.gameNum] = []; groups[m.gameNum].push(m); });
+  const gameNums = Object.keys(groups).map(Number).sort((a, b) => a - b);
+  const total = gameNums.length;
+  list.innerHTML = gameNums.map((gNum, idx) => {
+    const ms = groups[gNum];
+    const upBtn = idx > 0 ? `<button class="reorder-btn" aria-label="Move game up" title="Move up" onclick="App.moveGame(${gNum},-1)">↑</button>` : '';
+    const dnBtn = idx < total-1 ? `<button class="reorder-btn" aria-label="Move game down" title="Move down" onclick="App.moveGame(${gNum},1)">↓</button>` : '';
+    return `<div class="game-group">
+      <div class="game-group-title"><span>Game ${gNum}</span><span class="reorder-btns">${upBtn}${dnBtn}</span></div>
+      ${ms.map(m => matchCardHtml(m)).join('')}
+    </div>`;
+  }).join('');
+}
+
+function matchCardHtml(m) {
+  const playerSlot = (id) => {
+    const p = getPlayer(id);
+    return `<div class="player-slot"><div class="team-names">${escapeHtml(p?.name ?? '?')}</div><div class="team-level">Lv ${Number(p?.level ?? 0).toFixed(1)}</div></div>`;
+  };
+  const scored = m.score1 !== null && m.score2 !== null;
+  const p1Won = scored && m.score1 > m.score2;
+  const p2Won = scored && m.score2 > m.score1;
+  let scoreHtml;
+  if (scored) {
+    const c1 = p1Won ? 'c-win' : p2Won ? 'c-loss' : '';
+    const c2 = p2Won ? 'c-win' : p1Won ? 'c-loss' : '';
+    scoreHtml = `<div class="match-score-area"><div class="score-display"><span class="${c1}">${m.score1}</span>–<span class="${c2}">${m.score2}</span></div></div>`;
+  } else {
+    scoreHtml = `<div class="match-score-area"><span class="score-add">+ Score</span></div>`;
+  }
+  const courtTag = state.settings.courts > 1 ? `<span class="court-tag">Court ${m.court}</span>` : '';
+  return `<div class="match-card ${scored ? 'scored' : ''}">
+    <div class="match-card-top">
+      ${courtTag}
+      <button class="match-edit-btn" aria-label="Edit match players" title="Edit match" onclick="App.openEditMatch(${m.id})">✏️</button>
+    </div>
+    <div class="match-body" onclick="App.openScore(${m.id})">
+      <div class="team-row ${p1Won ? 'win' : ''}">
+        ${playerSlot(m.pair1[0])}
+        ${playerSlot(m.pair1[1])}
+      </div>
+      <div class="court-net"><span>net</span></div>
+      <div class="team-row ${p2Won ? 'win' : ''}">
+        ${playerSlot(m.pair2[0])}
+        ${playerSlot(m.pair2[1])}
+      </div>
+    </div>
+    ${scoreHtml}
+  </div>`;
+}
+
+function renderRankings() {
+  const tbody = document.getElementById('rank-body');
+  const noMsg = document.getElementById('no-rankings');
+  const scored = state.matches.filter(m => m.score1 !== null && m.score2 !== null);
+  if (!scored.length) { tbody.innerHTML = ''; noMsg.classList.remove('hidden'); return; }
+  noMsg.classList.add('hidden');
+  const stats = {};
+  state.players.forEach(p => { stats[p.id] = { played: 0, wins: 0, points: 0 }; });
+  scored.forEach(m => {
+    const p1Won = m.score1 > m.score2, p2Won = m.score2 > m.score1;
+    m.pair1.forEach(id => { if (!stats[id]) return; stats[id].played++; if (p1Won) { stats[id].wins++; stats[id].points += 2; } else if (p2Won) stats[id].points -= 2; });
+    m.pair2.forEach(id => { if (!stats[id]) return; stats[id].played++; if (p2Won) { stats[id].wins++; stats[id].points += 2; } else if (p1Won) stats[id].points -= 2; });
+  });
+  const ranked = state.players.filter(p => stats[p.id].played > 0)
+    .sort((a, b) => (stats[b.id].points - stats[a.id].points) || (stats[b.id].wins - stats[a.id].wins));
+  const medals = ['🥇','🥈','🥉'];
+  tbody.innerHTML = ranked.map((p, i) => {
+    const s = stats[p.id], pts = s.points;
+    const cls = pts > 0 ? 'pts-positive' : pts < 0 ? 'pts-negative' : 'pts-zero';
+    return `<tr><td>${medals[i] ?? i+1}</td>
+      <td><div class="player-cell"><div class="gender-dot ${p.sex==='M'?'male':'female'}"></div>${escapeHtml(p.name)}</div></td>
+      <td>${s.played}</td><td>${s.wins}</td>
+      <td class="${cls}">${pts > 0 ? '+' : ''}${pts}</td></tr>`;
+  }).join('');
+}
+
+// ── Escape key (desktop) ───────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (activeScoreId !== null) App.closeScore();
+    if (activeEditId !== null) App.closeEdit();
+    if (activeEditMatchId !== null) App.closeEditMatch();
+  }
+});
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+load();
+syncSettingsUI();
+renderPlayers();
+renderAvoidList();
+renderMatches();
+renderRankings();
+</script>
+</body>
+</html>

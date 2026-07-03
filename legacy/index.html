@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏸 Badminton Match Maker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <span class="logo">🏸</span>
+      <h1>Badminton Match Maker</h1>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="players">👤 Players</button>
+      <button class="tab" data-tab="setup">⚙️ Setup</button>
+      <button class="tab" data-tab="matches">📋 Matches</button>
+      <button class="tab" data-tab="rankings">🏆 Rankings</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ── PLAYERS TAB ── -->
+    <section id="tab-players" class="tab-content active">
+      <div class="section-header">
+        <h2>Players <span id="player-count" class="badge"></span></h2>
+        <button class="btn btn-primary" onclick="App.showAddForm()">+ Add Player</button>
+      </div>
+
+      <div id="add-player-form" class="card form-card hidden">
+        <h3>New Player</h3>
+        <div class="form-row">
+          <label>Name</label>
+          <input type="text" id="player-name" placeholder="Enter name" />
+        </div>
+        <div class="form-row">
+          <label>Gender</label>
+          <div class="radio-group">
+            <label class="radio-opt male-opt">
+              <input type="radio" name="psex" value="M" checked /> Male
+            </label>
+            <label class="radio-opt female-opt">
+              <input type="radio" name="psex" value="F" /> Female
+            </label>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Level (1–7)</label>
+          <div class="level-picker">
+            <button class="lv-btn" id="lv-dec">−</button>
+            <span id="lv-val">4</span>
+            <button class="lv-btn" id="lv-inc">+</button>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" onclick="App.hideAddForm()">Cancel</button>
+          <button class="btn btn-primary" onclick="App.addPlayer()">Add</button>
+        </div>
+      </div>
+
+      <div id="players-grid" class="players-grid"></div>
+      <p id="no-players" class="empty-msg">No players yet — add some above!</p>
+    </section>
+
+    <!-- ── SETUP TAB ── -->
+    <section id="tab-setup" class="tab-content">
+      <div class="section-header">
+        <h2>Game Setup</h2>
+      </div>
+
+      <div class="card">
+        <h3>Basic Settings</h3>
+        <div class="form-row">
+          <label>Total Games</label>
+          <input type="number" id="total-games" min="1" max="99" value="8" />
+        </div>
+        <div class="form-row">
+          <label>Number of Courts</label>
+          <input type="number" id="courts" min="1" max="10" value="1" />
+        </div>
+        <div class="form-row toggle-row">
+          <label>Similar Battle Level Mode</label>
+          <label class="toggle">
+            <input type="checkbox" id="opt-battle-level" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="form-row toggle-row">
+          <label>Avoid Men vs Women (gender balance)</label>
+          <label class="toggle">
+            <input type="checkbox" id="opt-avoid-imbalance" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Advanced: Avoid Partner Pairs</h3>
+        <p class="hint">Players listed here will never be paired as partners on the same team.</p>
+        <div class="form-row avoid-row">
+          <select id="avoid-a"></select>
+          <span class="chip">not with</span>
+          <select id="avoid-b"></select>
+          <button class="btn btn-secondary" onclick="App.addAvoidPair()">Add</button>
+        </div>
+        <div id="avoid-list"></div>
+      </div>
+
+      <button class="btn btn-primary btn-block" onclick="App.generateMatches()">
+        🏸 Generate Matches
+      </button>
+    </section>
+
+    <!-- ── MATCHES TAB ── -->
+    <section id="tab-matches" class="tab-content">
+      <div class="section-header">
+        <h2>Match Schedule</h2>
+        <button class="btn btn-secondary" onclick="App.confirmRegenerate()">↺ Redo</button>
+      </div>
+      <div id="matches-list"></div>
+      <p id="no-matches" class="empty-msg">No matches yet — go to Setup and generate!</p>
+    </section>
+
+    <!-- ── RANKINGS TAB ── -->
+    <section id="tab-rankings" class="tab-content">
+      <div class="section-header">
+        <h2>Rankings</h2>
+      </div>
+      <div class="card table-card">
+        <table id="rank-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Player</th>
+              <th>Played</th>
+              <th>Wins</th>
+              <th>Points</th>
+            </tr>
+          </thead>
+          <tbody id="rank-body"></tbody>
+        </table>
+      </div>
+      <p id="no-rankings" class="empty-msg">Enter match scores to see rankings.</p>
+    </section>
+
+  </main>
+
+  <!-- Edit Match Modal -->
+  <div id="edit-match-modal" class="modal hidden">
+    <div class="modal-bg" onclick="App.closeEditMatch()"></div>
+    <div class="modal-box">
+      <h3>Edit Match Players</h3>
+      <p id="em-game-info" class="modal-info" style="margin-bottom:1rem"></p>
+
+      <div class="em-section">
+        <div class="em-label">Pair 1</div>
+        <div class="form-row"><label>Player A</label><select id="em-p1a"></select></div>
+        <div class="form-row"><label>Player B</label><select id="em-p1b"></select></div>
+      </div>
+
+      <div class="em-divider">vs</div>
+
+      <div class="em-section">
+        <div class="em-label">Pair 2</div>
+        <div class="form-row"><label>Player A</label><select id="em-p2a"></select></div>
+        <div class="form-row"><label>Player B</label><select id="em-p2b"></select></div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeEditMatch()">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveEditMatch()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Player Modal -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-bg" onclick="App.closeEdit()"></div>
+    <div class="modal-box">
+      <h3>Edit Player</h3>
+      <div class="form-row">
+        <label>Name</label>
+        <input type="text" id="edit-name" placeholder="Player name" />
+      </div>
+      <div class="form-row">
+        <label>Gender</label>
+        <div class="radio-group">
+          <label class="radio-opt male-opt">
+            <input type="radio" name="esex" value="M" /> Male
+          </label>
+          <label class="radio-opt female-opt">
+            <input type="radio" name="esex" value="F" /> Female
+          </label>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Level (1–7)</label>
+        <div class="level-picker">
+          <button class="lv-btn" id="elv-dec">−</button>
+          <span id="elv-val">4.0</span>
+          <button class="lv-btn" id="elv-inc">+</button>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeEdit()">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveEdit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Score Modal -->
+  <div id="score-modal" class="modal hidden">
+    <div class="modal-bg" onclick="App.closeScore()"></div>
+    <div class="modal-box">
+      <h3>Enter Score</h3>
+      <div id="modal-info" class="modal-info"></div>
+      <div class="score-row">
+        <div class="score-col">
+          <label id="slabel-1"></label>
+          <input type="number" id="sinput-1" min="0" max="99" placeholder="0" />
+        </div>
+        <span class="score-vs">vs</span>
+        <div class="score-col">
+          <label id="slabel-2"></label>
+          <input type="number" id="sinput-2" min="0" max="99" placeholder="0" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="App.closeScore()">Cancel</button>
+        <button class="btn btn-primary" onclick="App.saveScore()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
