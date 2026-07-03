@@ -2,7 +2,7 @@
 
 A simple, self-contained web app for organizing casual badminton sessions — add players, auto-generate fair doubles matchups across multiple courts, track scores, and see rankings.
 
-**Live app:** _add your Vercel URL here after deploying_
+**Live app:** [badminton-game-planner.vercel.app](https://badminton-game-planner.vercel.app/)
 
 ## Features
 
